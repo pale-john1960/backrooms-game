@@ -1,0 +1,14 @@
+import { generateMap, findPath, reachableCount, floorCount, isWalkable } from '../src/mapgen.js';
+const m1 = generateMap(); const m2 = generateMap();
+console.assert(JSON.stringify(m1.grid) === JSON.stringify(m2.grid), 'map must be deterministic');
+console.assert(m1.rooms.length >= 12, 'rooms >= 12, got ' + m1.rooms.length);
+console.assert(m1.bottles.length === 8, 'bottles === 8, got ' + m1.bottles.length);
+console.assert(m1.pools.length === 3, 'pools === 3');
+console.assert(m1.stairwells.length === 2, 'stairwells === 2');
+const fl = floorCount(m1), rc = reachableCount(m1);
+console.assert(rc === fl, `all floor reachable: ${rc}/${fl}`);
+const p = findPath(m1, m1.spawn.x, m1.spawn.y, m1.entitySpawn.x, m1.entitySpawn.y);
+console.assert(p.length > 10, 'spawn->entity path exists, len ' + p.length);
+console.assert(isWalkable(m1, m1.spawn.x, m1.spawn.y), 'spawn walkable');
+for (const b of m1.bottles) console.assert(isWalkable(m1, b.x, b.y) && m1.grid[b.y][b.x] !== 2, 'bottle on dry floor');
+console.log(`OK rooms=${m1.rooms.length} floor=${fl} reachable=${rc} path=${p.length} bottles=${m1.bottles.length} pools=${m1.pools.length}`);

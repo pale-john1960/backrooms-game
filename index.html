@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Backrooms — Level 0</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0902;
+    font-family: Georgia, 'Times New Roman', serif; color: #e8d98a; }
+  #game { display: block; width: 100%; height: 100%; touch-action: none; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(8, 7, 1, 0.82); z-index: 10; padding: 20px; }
+  .overlay h1 { font-size: clamp(28px, 6vw, 56px); letter-spacing: 6px;
+    font-weight: normal; color: #f2e3a0; text-shadow: 0 0 24px rgba(242,227,160,.4); }
+  .overlay h2 { font-size: clamp(15px, 3vw, 20px); font-weight: normal; font-style: italic;
+    color: #b8a95e; margin: 12px 0 22px; }
+  .overlay p { max-width: 560px; line-height: 1.7; color: #cfc084; font-size: 15px; }
+  .overlay p + p { margin-top: 10px; }
+  button { margin-top: 28px; padding: 14px 42px; font-family: inherit; font-size: 18px;
+    letter-spacing: 3px; color: #1a1503; background: #e8d98a; border: none; cursor: pointer; }
+  button:hover { background: #fff3b0; }
+  .keys { margin-top: 22px; font-size: 13px; color: #8f834f; line-height: 1.9; }
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
+  #hud.on { display: block; }
+  #objective { position: absolute; top: 16px; left: 18px; font-size: 14px;
+    font-style: italic; color: #d8c878; text-shadow: 0 1px 4px #000; max-width: 70vw; }
+  #bottles { position: absolute; top: 16px; right: 18px; font-size: 15px;
+    letter-spacing: 1px; color: #f2e3a0; text-shadow: 0 1px 4px #000; }
+  #deaths { position: absolute; top: 42px; right: 18px; font-size: 12px; color: #9a8c52; }
+  .bar { position: absolute; left: 18px; width: 170px; height: 7px;
+    background: rgba(0,0,0,.55); border: 1px solid rgba(232,217,138,.4); }
+  .bar > div { height: 100%; transition: width .2s; }
+  #stamina { bottom: 44px; } #stamina-fill { background: #c9b458; width: 100%; }
+  #sanity { bottom: 26px; } #sanity-fill { background: #7a86c9; width: 100%; }
+  .bar-label { position: absolute; left: 18px; font-size: 10px; letter-spacing: 2px;
+    color: #a8975a; text-transform: uppercase; }
+  #stamina-label { bottom: 54px; } #sanity-label { bottom: 36px; }
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px;
+    margin: -2px 0 0 -2px; background: rgba(232,217,138,.8); border-radius: 50%; }
+  #toast { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%);
+    font-style: italic; font-size: 16px; color: #f2e3a0; text-shadow: 0 1px 6px #000;
+    opacity: 0; transition: opacity .6s; text-align: center; width: 90vw; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0;
+    background: radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,.85) 100%);
+    transition: opacity 1s; }
+  #jumpscare { position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0;
+    background: #000; display: flex; align-items: center; justify-content: center;
+    transition: opacity .12s; }
+  #jumpscare span { font-size: clamp(40px, 12vw, 120px); color: #fff; letter-spacing: 10px; }
+  #pause, #win { display: none; }
+  #win-stats { margin-top: 8px; }
+  @media (max-width: 600px) {
+    .bar { width: 120px; }
+    #objective { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+
+<div id="hud">
+  <div id="objective"></div>
+  <div id="bottles">Almond Water 0 / 8</div>
+  <div id="deaths">taken <span id="dead-count">0</span>×</div>
+  <div class="bar-label" id="stamina-label">Stamina</div>
+  <div class="bar" id="stamina"><div id="stamina-fill"></div></div>
+  <div class="bar-label" id="sanity-label">Sanity</div>
+  <div class="bar" id="sanity"><div id="sanity-fill"></div></div>
+  <div id="crosshair"></div>
+  <div id="toast"></div>
+</div>
+
+<div id="jumpscare"><span>IT SEES YOU</span></div>
+
+<div class="overlay" id="start">
+  <h1>THE BACKROOMS</h1>
+  <h2>Level 0 — “The Lobby”</h2>
+  <p>If you're not careful and you noclip out of reality in the wrong areas,
+  you'll end up in the Backrooms, where it's nothing but the stink of old moist
+  carpet, the madness of mono-yellow, the endless background noise of fluorescent
+  lights at maximum hum-buzz, and approximately six hundred million square miles
+  of segmented empty rooms to be trapped in.</p>
+  <p>God save you if you hear something wandering around nearby, because it has
+  already heard you. Collect <b>8 bottles of Almond Water</b> and find the way out.</p>
+  <button id="enter">NOCLIP IN</button>
+  <div class="keys">WASD move &nbsp;·&nbsp; Mouse look &nbsp;·&nbsp; SHIFT sprint &nbsp;·&nbsp; P pause<br>
+  Touch: left half moves, right half looks &nbsp;·&nbsp; Walk into a bottle to pick it up</div>
+</div>
+
+<div class="overlay" id="pause">
+  <h1>PAUSED</h1>
+  <p>The hum goes on without you.</p>
+  <button id="resume">KEEP WALKING</button>
+</div>
+
+<div class="overlay" id="win">
+  <h1>YOU ESCAPED</h1>
+  <h2>Level 0 — cleared</h2>
+  <p id="win-stats"></p>
+  <button id="again">NOCLIP IN AGAIN</button>
+</div>
+
+<script>
+  // Show the HUD as soon as the player enters.
+  document.getElementById('enter').addEventListener('click', () => {
+    document.getElementById('hud').classList.add('on');
+  });
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
